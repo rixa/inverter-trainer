@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trainer Inverter — SINAMICS V20 Style</title>
+<style>
+  :root{--bg:#0b0f16;--panel:#131a26;--line:#26334d;--text:#f2f6fc;--muted:#9fb0c7;
+    --blue:#60a5fa;--orange:#fb923c;--green:#34d399;--red:#f87171;--yellow:#facc15}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  header{padding:18px 20px 4px;max-width:1240px;margin:0 auto}
+  h1{margin:0;font-size:clamp(22px,3.4vw,33px)} h1 .tag{color:var(--orange)}
+  .badge{display:inline-block;background:#3a2a10;color:var(--yellow);border:1px solid #6b5216;border-radius:999px;
+    padding:2px 11px;font-size:12px;font-weight:800;letter-spacing:.06em;vertical-align:middle;margin-left:8px}
+  .sub{color:var(--muted);margin-top:5px;font-size:14.5px;line-height:1.55}
+  main{max-width:1240px;margin:0 auto;padding:14px 20px 30px}
+  .mission{background:linear-gradient(180deg,#16233a,#101a2c);border:1.5px solid #2c4470;border-radius:16px;
+    padding:14px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .stepno{background:var(--orange);color:#1a1005;font-weight:900;border-radius:12px;padding:8px 13px;white-space:nowrap}
+  .mission .txt{font-size:clamp(16px,2.2vw,20px);font-weight:750;line-height:1.45;flex:1;min-width:240px}
+  .mission code{color:var(--blue);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .mission b{color:var(--orange)}
+  .progress{height:9px;background:#0a1220;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:10px}
+  .progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--green));transition:width .35s}
+  .feedback{min-height:24px;margin-top:9px;font-size:15px;font-weight:700}
+  .feedback.ok{color:var(--green)} .feedback.err{color:var(--red)} .feedback.info{color:var(--muted)}
+  .grid{display:grid;grid-template-columns:290px 1fr 290px;gap:16px;margin-top:16px;align-items:start}
+  @media(max-width:1040px){.grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:700px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:16px}
+  .card h2{margin:0 0 12px;font-size:13px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+  .plate{background:#e8edf4;color:#141c29;border-radius:10px;padding:13px 15px;border:3px solid #9aa9bd}
+  .plate .brand{font-weight:900;font-size:16px;border-bottom:2px solid #141c29;padding-bottom:6px;margin-bottom:8px}
+  .plate table{width:100%;border-collapse:collapse;font-size:15.5px}
+  .plate td{padding:5px 4px;border-bottom:1px solid #c3cedd}
+  .plate td:first-child{color:#43536b;font-weight:650}
+  .plate td:last-child{text-align:right;font-weight:900}
+  .plate tr.hot td{background:#fde68a}
+  .plate tr.done td:last-child{color:#047857}
+  .plate tr.done td:last-child::after{content:" ✓"}
+  .note{color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:13px}
+  .note b{color:var(--text)}
+
+  /* ===== UNIT INVERTER ===== */
+  .unit-wrap{display:flex;justify-content:center}
+  .unit{width:min(400px,100%);background:linear-gradient(165deg,#3a4150,#232833 55%,#1b202a);
+    border:2px solid #4b5568;border-radius:18px;padding:16px 18px 14px;position:relative;
+    box-shadow:0 24px 50px #00000088, inset 0 1px 0 #ffffff2a}
+  .screw{position:absolute;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#cbd5e1,#64748b);
+    box-shadow:inset 0 0 3px #000}
+  .screw::after{content:"";position:absolute;left:1.5px;right:1.5px;top:5.5px;height:2px;background:#334155;transform:rotate(40deg)}
+  .unit .brand{color:#e5eaf2;font-weight:900;letter-spacing:.14em;font-size:15px;margin-left:16px}
+  .unit .model{color:#aeb9ca;font-weight:800;letter-spacing:.2em;font-size:12px;margin-top:2px;margin-left:16px}
+  .vents{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin:13px 2px 4px}
+  .vents i{height:26px;border-radius:4px;background:linear-gradient(180deg,#11151d,#2b3242);box-shadow:inset 0 2px 4px #000}
+  /* BOP */
+  .bop{background:#171c26;border:2px solid #39445a;border-radius:14px;padding:13px;margin-top:12px;
+    box-shadow:inset 0 2px 10px #000000aa}
+  .lcd{background:linear-gradient(180deg,#c9d6c2,#aebfa6);border:3px solid #0d1117;border-radius:9px;
+    padding:9px 12px 7px;color:#1c2a1c;box-shadow:inset 0 0 18px #5a6e5233}
+  .lcd .icons{display:flex;gap:13px;font-size:14px;font-weight:900;min-height:19px;color:#31452f}
+  .lcd .icons span{opacity:.18}
+  .lcd .icons span.on{opacity:1}
+  .lcd .icons .hand{margin-left:auto;font-size:15px}
+  .lcd .main{font-family:"Courier New",ui-monospace,monospace;font-size:52px;font-weight:900;letter-spacing:.06em;
+    line-height:1.08;text-align:right;font-variant-numeric:tabular-nums;min-height:57px}
+  .lcd .main .unit-u{font-size:19px;margin-left:7px;letter-spacing:0}
+  .lcd .main .blink{animation:blink .8s steps(1) infinite;background:#1c2a1c;color:#c9d6c2;border-radius:3px}
+  @keyframes blink{50%{background:transparent;color:#1c2a1c}}
+  .lcd .units{display:flex;gap:14px;font-size:12.5px;font-weight:900;color:#41543e;border-top:1.5px solid #7d9274;padding-top:4px}
+  .lcd .units b{color:#10240f;text-decoration:underline;text-underline-offset:3px}
+  .lcd .cap{font-size:12.5px;font-weight:800;color:#31452f;margin-top:4px;min-height:17px}
+  .ledrow{display:flex;align-items:center;gap:8px;margin:10px 2px 2px;color:#8b98ad;font-size:11px;font-weight:800;letter-spacing:.1em}
+  .led{width:11px;height:11px;border-radius:50%;background:#14532d;box-shadow:inset 0 1px 2px #000}
+  .led.on{background:#22c55e;box-shadow:0 0 9px #22c55e}
+  .led.fault.on{background:#ef4444;box-shadow:0 0 9px #ef4444}
+  .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:11px}
+  .keys button{font-family:inherit;cursor:pointer;border-radius:10px;border:1.5px solid #46536c;
+    background:linear-gradient(180deg,#39445a,#272f42);color:#eef3fa;font-weight:900;font-size:16px;
+    padding:13px 2px;box-shadow:0 3px 0 #11151d;transition:transform .05s;user-select:none;-webkit-user-select:none;touch-action:none}
+  .keys button:active{transform:translateY(2px);box-shadow:0 1px 0 #11151d}
+  .keys button small{display:block;font-size:9.5px;color:#9fb0c7;font-weight:800;letter-spacing:.05em;margin-top:2px}
+  .keys .run{background:linear-gradient(180deg,#1d7a44,#14532d);border-color:#22c55e;color:#dcfce7}
+  .keys .stop{background:linear-gradient(180deg,#a02c2c,#6d1a1a);border-color:#ef4444;color:#fee2e2}
+  .keys button.hint{outline:3px solid var(--yellow);outline-offset:2px;animation:pulse 1.1s infinite}
+  @keyframes pulse{50%{outline-color:#facc1533}}
+  /* label + terminal */
+  .rating{background:#dfe5ee;color:#1c2534;border-radius:7px;padding:9px 12px;margin-top:13px;font-size:12px;line-height:1.65;font-weight:650}
+  .rating b{font-size:13px;letter-spacing:.05em}
+  .warn{display:flex;gap:10px;align-items:center;background:#f5c518;color:#1c1c1c;border-radius:7px;
+    padding:8px 12px;margin-top:9px;font-size:12px;font-weight:850;line-height:1.45}
+  .warn .tri{font-size:26px;line-height:1}
+  .terms{margin-top:13px;background:#141922;border:1.5px solid #39445a;border-radius:11px;padding:11px 12px}
+  .terms .tlabel{color:#8b98ad;font-size:10.5px;font-weight:900;letter-spacing:.12em;margin:2px 0 6px}
+  .trow{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:9px}
+  .term{background:#232b3b;border:1.5px solid #46536c;border-radius:6px;padding:4px 7px;color:#dbe6f5;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;font-weight:800}
+  .term.pwr{color:#93c5fd}.term.out{color:#fdba74}.term.pe{color:#6ee7b7}.term.ctl{color:#cbd5e1}
+  .term.live{border-color:var(--yellow);box-shadow:0 0 7px #facc1555}
+
+  .motorbox{text-align:center}
+  .motor-svg{width:200px;max-width:80%}
+  .meters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .meter{background:#0f1622;border:1.5px solid var(--line);border-radius:12px;padding:10px}
+  .meter .v{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
+  .meter .u{font-size:11.5px;color:var(--muted);font-weight:800;letter-spacing:.07em}
+  .status{margin-top:11px;font-weight:900;letter-spacing:.05em}
+  .extbtns{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+  .extbtns button{font-family:inherit;cursor:pointer;border-radius:11px;border:1.5px solid var(--line);
+    background:#1e2a3f;color:var(--text);font-weight:800;font-size:14px;padding:11px 15px}
+  .extbtns button.hint{outline:3px solid var(--yellow);outline-offset:2px}
+  .done-banner{display:none;background:#0d2b1d;border:1.5px solid #22c55e;color:#bbf7d0;border-radius:14px;
+    padding:15px 18px;font-size:16.5px;font-weight:800;margin-top:16px;line-height:1.55}
+  .done-banner.show{display:block}
+
+  .tabs{display:flex;gap:9px;flex-wrap:wrap;margin-top:20px}
+  .tabs button{font-family:inherit;cursor:pointer;border-radius:999px;border:1.5px solid var(--line);
+    background:#162033;color:var(--muted);font-weight:850;font-size:14.5px;padding:10px 18px}
+  .tabs button.on{background:var(--orange);color:#1a1005;border-color:var(--orange)}
+  .tabpane{display:none;margin-top:14px}
+  .tabpane.on{display:block}
+  .pane-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .ctlrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0;font-weight:750}
+  .switch{position:relative;width:58px;height:31px;border-radius:99px;background:#26334d;border:1.5px solid var(--line);cursor:pointer;flex:none}
+  .switch::after{content:"";position:absolute;top:3px;left:4px;width:23px;height:23px;border-radius:50%;background:#9fb0c7;transition:left .15s,background .15s}
+  .switch.on{background:#14532d;border-color:#22c55e}
+  .switch.on::after{left:29px;background:#4ade80}
+  input[type=range]{flex:1;min-width:150px;accent-color:var(--orange);height:28px}
+  .bigbtn{font-family:inherit;cursor:pointer;border-radius:11px;border:1.5px solid var(--line);background:#1e2a3f;
+    color:var(--text);font-weight:850;font-size:14.5px;padding:12px 16px}
+  .bigbtn.on{background:var(--orange);color:#1a1005;border-color:var(--orange)}
+  table.codes{width:100%;border-collapse:collapse;font-size:14px}
+  table.codes th,table.codes td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  table.codes th{background:#162033;color:var(--muted);font-size:12px;letter-spacing:.06em}
+  table.codes td code{color:var(--blue);font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:800}
+  .faultbtns{display:flex;gap:9px;flex-wrap:wrap}
+  .wire-diagram{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.9;color:var(--muted);
+    background:#0f1622;border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;overflow-x:auto;white-space:nowrap}
+  .wire-diagram b{color:var(--text)} .wire-diagram .live{color:var(--yellow)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Trainer Inverter <span class="tag">SINAMICS V20</span> Style<span class="badge">VERSI PENUH</span></h1>
+  <div class="sub">Unitnya digambar semirip inverter asli: bodi, BOP kecil, LCD, edit per digit, Hand/Jog/Auto.
+  Ikuti misi satu langkah sekali jalan. Bukan software resmi Siemens — buat belajar.</div>
+</header>
+<main>
+  <div class="mission"><div class="stepno" id="stepNo">Langkah 1</div><div class="txt" id="missionTxt"></div></div>
+  <div class="progress"><i id="progBar"></i></div>
+  <div class="feedback info" id="feedback"></div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Nameplate Motor</h2>
+      <div class="plate">
+        <div class="brand">MOTOR 3 FASA · 4 POLE</div>
+        <table>
+          <tr data-k="volt"><td>Tegangan</td><td>380 V</td></tr>
+          <tr data-k="amp"><td>Arus</td><td>4,7 A</td></tr>
+          <tr data-k="kw"><td>Daya</td><td>2,2 kW</td></tr>
+          <tr data-k="cos"><td>cos φ</td><td>0,82</td></tr>
+          <tr><td>Frekuensi</td><td>50 Hz</td></tr>
+          <tr><td>Putaran</td><td>1.440 rpm</td></tr>
+          <tr><td>Sambungan</td><td>Y (star)</td></tr>
+        </table>
+      </div>
+      <p class="note"><b>Cara pakai panel asli:</b><br>
+      · <b>M</b> singkat = menu parameter · <b>M</b> tahan = setup menu<br>
+      · <b>OK</b> = buka isi / pindah digit / simpan<br>
+      · <b>M + OK</b> bareng = Hand / Jog / Auto<br>
+      · <b>▲ + ▼</b> bareng = reverse arah putaran<br>
+      · <b>STOP</b> sekali = berhenti ikut ramp · dua kali = coast bebas</p>
+      <p class="note">Di trainer ini tahan tombol cukup ±0,6 detik (aslinya &gt;2 detik) biar nggak kelamaan.</p>
+    </div>
+
+    <div class="unit-wrap">
+      <div class="unit">
+        <span class="screw" style="top:10px;left:10px"></span>
+        <span class="screw" style="top:10px;right:10px"></span>
+        <span class="screw" style="bottom:10px;left:10px"></span>
+        <span class="screw" style="bottom:10px;right:10px"></span>
+        <div class="brand">SINAMICS</div>
+        <div class="model">V20 · 3AC 380–480 V</div>
+        <div class="vents"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+        <div class="bop">
+          <div class="lcd">
+            <div class="icons">
+              <span id="icoFault" title="Fault">⚠</span>
+              <span id="icoAlarm" title="Alarm">△</span>
+              <span id="icoRun" title="Running">⟳</span>
+              <span id="icoRev" title="Reverse">⇄</span>
+              <span class="hand" id="icoHand" title="Hand/Jog">✋</span>
+            </div>
+            <div class="main" id="lcdMain">0.00<span class="unit-u">Hz</span></div>
+            <div class="units" id="lcdUnits"><span>V</span><span>A</span><b>Hz</b><span>1/min</span><span>kW</span><span>%</span></div>
+            <div class="cap" id="lcdCap">Display menu — motor berhenti</div>
+          </div>
+          <div class="ledrow"><span class="led on" id="ledPower"></span> POWER
+            <span class="led fault" id="ledFault" style="margin-left:14px"></span> FAULT</div>
+          <div class="keys">
+            <button id="btnM">M<small>MENU</small></button>
+            <button id="btnOK">OK<small>PILIH/SIMPAN</small></button>
+            <button id="btnUp">▲<small>NAIK</small></button>
+            <button id="btnDown">▼<small>TURUN</small></button>
+            <button id="btnRun" class="run" style="grid-column:span 2">▶ RUN<small>JALANKAN</small></button>
+            <button id="btnStop" class="stop" style="grid-column:span 2">■ STOP<small>BERHENTIKAN</small></button>
+          </div>
+        </div>
+
+        <div class="rating"><b>6SL3210-5BE22-2UV0</b> · INPUT 3AC 380–480 V 50/60 Hz<br>
+        OUTPUT 3AC 0–480 V · 5,6 A · 2,2 kW (LO) · IP20</div>
+        <div class="warn"><span class="tri">⚠</span><span>WARNING — Risiko sengatan listrik. Tunggu minimal 5 menit setelah power mati sebelum menyentuh terminal.</span></div>
+
+        <div class="terms">
+          <div class="tlabel">TERMINAL DAYA</div>
+          <div class="trow">
+            <span class="term pwr">L1</span><span class="term pwr">L2</span><span class="term pwr">L3</span>
+            <span class="term pe">PE</span><span style="color:#8b98ad;font-weight:800">→</span>
+            <span class="term out" id="tU">U</span><span class="term out" id="tV">V</span><span class="term out" id="tW">W</span>
+          </div>
+          <div class="tlabel">TERMINAL KONTROL</div>
+          <div class="trow">
+            <span class="term ctl">10V</span><span class="term ctl">AI1</span><span class="term ctl">AI2</span><span class="term ctl">0V</span>
+            <span class="term ctl">DI1</span><span class="term ctl">DI2</span><span class="term ctl">DI3</span><span class="term ctl">DI4</span>
+            <span class="term ctl">DIC</span><span class="term ctl">24V</span><span class="term ctl">AO+</span><span class="term ctl">DO1</span>
+            <span class="term ctl">DO2</span><span class="term ctl">P+</span><span class="term ctl">N−</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card motorbox">
+      <h2>Motor</h2>
+      <svg class="motor-svg" viewBox="0 0 220 190" aria-label="Motor 3 fasa">
+        <rect x="55" y="45" width="105" height="95" rx="14" fill="#1e2a3f" stroke="#3b517a" stroke-width="3"/>
+        <g stroke="#31456b" stroke-width="5"><line x1="72" y1="50" x2="72" y2="135"/><line x1="92" y1="50" x2="92" y2="135"/>
+        <line x1="112" y1="50" x2="112" y2="135"/><line x1="132" y1="50" x2="132" y2="135"/></g>
+        <rect x="82" y="22" width="52" height="26" rx="6" fill="#273650" stroke="#3b517a" stroke-width="3"/>
+        <text x="108" y="40" text-anchor="middle" fill="#9fb0c7" font-size="12" font-weight="800">U V W</text>
+        <circle cx="107" cy="92" r="27" fill="#0f1622" stroke="#60a5fa" stroke-width="3"/>
+        <g id="rotor"><line x1="107" y1="92" x2="107" y2="68" stroke="#fb923c" stroke-width="6" stroke-linecap="round"/>
+        <line x1="107" y1="92" x2="128" y2="104" stroke="#fb923c" stroke-width="6" stroke-linecap="round"/>
+        <line x1="107" y1="92" x2="86" y2="104" stroke="#fb923c" stroke-width="6" stroke-linecap="round"/></g>
+        <circle cx="107" cy="92" r="6" fill="#f2f6fc"/>
+        <rect x="160" y="84" width="42" height="16" rx="4" fill="#9fb0c7"/>
+        <path d="M62 140 L52 168 L82 168 L84 140 Z" fill="#1e2a3f" stroke="#3b517a" stroke-width="3"/>
+        <path d="M130 140 L132 168 L162 168 L152 140 Z" fill="#1e2a3f" stroke="#3b517a" stroke-width="3"/>
+        <text x="107" y="186" text-anchor="middle" fill="#9fb0c7" font-size="13" font-weight="800">MOTOR 3 FASA</text>
+      </svg>
+      <div class="meters">
+        <div class="meter"><div class="v" id="mHz">0,0</div><div class="u">FREKUENSI · Hz</div></div>
+        <div class="meter"><div class="v" id="mRpm">0</div><div class="u">PUTARAN · rpm</div></div>
+        <div class="meter"><div class="v" id="mAmp">0,0</div><div class="u">ARUS · A</div></div>
+        <div class="meter"><div class="v" id="mMode">AUTO</div><div class="u">MODE PANEL</div></div>
+      </div>
+      <div class="status" id="mStatus" style="color:var(--yellow)">■ STOP</div>
+      <div class="extbtns">
+        <button id="btnFault">⚠ Simulasi fault</button>
+        <button id="btnReset">↺ Ulangi demo</button>
+      </div>
+      <p class="note">Tombol simulasi fault ada di luar unit — di lapangan fault datang dari gangguan beneran, misalnya overcurrent <b>F1</b>.</p>
+    </div>
+  </div>
+
+
+  <div class="tabs" id="tabs">
+    <button data-tab="bebas" class="on">Mode Bebas</button>
+    <button data-tab="wiring">Wiring Kontrol</button>
+    <button data-tab="fault">Fault &amp; Troubleshooting</button>
+    <button data-tab="kode">Kode Merek Lain</button>
+  </div>
+
+  <section class="tabpane on" id="pane-bebas">
+    <div class="pane-grid">
+      <div class="card"><h2>Mode Bebas</h2>
+        <div class="ctlrow"><span>Mode bebas (misi mati, utak-atik sendiri)</span>
+          <span class="switch" id="swBebas" role="switch" aria-checked="false"></span></div>
+        <div class="ctlrow"><span>Suara motor</span>
+          <span class="switch" id="swSound" role="switch" aria-checked="false"></span>
+          <button class="bigbtn" id="btnTestSound">Tes suara</button></div>
+        <p class="note">Suara dibuat dari browser, nadanya naik ikut putaran motor. Kedengaran atau nggaknya di speaker lo, cuma lo yang bisa nilai bro.</p>
+        <div class="ctlrow"><button class="bigbtn" id="btnFactory">Factory reset (P0010=30, P0970=1)</button></div>
+      </div>
+      <div class="card"><h2>Beban Motor</h2>
+        <div class="faultbtns" id="loadBtns">
+          <button class="bigbtn on" data-load="konveyor">Konveyor</button>
+          <button class="bigbtn" data-load="pompa">Pompa</button>
+          <button class="bigbtn" data-load="fan">Fan / Blower</button>
+          <button class="bigbtn" data-load="berat">Beban berat</button>
+        </div>
+        <p class="note" id="loadNote">Konveyor: arus naik rata ikut kecepatan. Beban berat bikin arus tembus nameplate — itu jalan masuk fault overcurrent.</p>
+      </div>
+      <div class="card"><h2>Parameter Inti</h2>
+        <p class="note" style="margin-top:0">Semua parameter inti bisa diubah dari panel unit di atas pakai tombol <b>M</b>:
+        <b>P0010</b> mode commissioning · <b>P0100</b> 50/60 Hz · <b>P0304–P0311</b> data nameplate ·
+        <b>P0700</b> sumber start · <b>P1000</b> sumber kecepatan · <b>P1080/P1082</b> batas frekuensi ·
+        <b>P1120/P1121</b> ramp · <b>P3900</b> selesai commissioning.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="tabpane" id="pane-wiring">
+    <div class="pane-grid">
+      <div class="card"><h2>Kontrol Terminal (Cn002)</h2>
+        <p class="note" style="margin-top:0">Syaratnya: macro <b>Cn002</b> dipilih di setup menu (tahan <b>M</b>) dan mode panel <b>AUTO</b>.
+        Di mode ini RUN panel mati, yang jalan terminalnya.</p>
+        <div class="ctlrow"><span>DI1 — saklar start (24V → DI1)</span>
+          <span class="switch" id="swDI1" role="switch" aria-checked="false"></span></div>
+        <div class="ctlrow"><span>Potensiometer AI1</span>
+          <input type="range" id="potRange" min="0" max="50" step="1" value="25">
+          <b id="potVal">25 Hz</b></div>
+        <div class="wire-diagram">+24V ── saklar ── <b>DI1</b> (start)<br>
+        10V ── <b>potensio</b> ── 0V, tengahnya ── <b>AI1</b><br>
+        DIC ── 0V (PNP) · DO2 relay = fault</div>
+      </div>
+      <div class="card"><h2>Kontrol PLC</h2>
+        <p class="note" style="margin-top:0">PLC yang perintah: output digital buat start, output analog 0–10 V buat kecepatan.
+        Syaratnya sama: <b>Cn002 + AUTO</b>.</p>
+        <div class="ctlrow"><span>Q0.0 — perintah RUN dari PLC</span>
+          <span class="switch" id="swPLC" role="switch" aria-checked="false"></span></div>
+        <div class="ctlrow"><span>AQ0 — referensi kecepatan</span>
+          <input type="range" id="plcRange" min="0" max="50" step="1" value="40">
+          <b id="plcVal">40 Hz</b></div>
+        <div class="wire-diagram">PLC <b>Q0.0</b> ── <b>DI1</b> · PLC <b>AQ0</b> 0–10V ── <b>AI1</b><br>
+        PLC COM ── DIC/0V · DO1 ── PLC I0.0 (running)</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tabpane" id="pane-fault">
+    <div class="card"><h2>Simulasi Fault</h2>
+      <div class="faultbtns">
+        <button class="bigbtn" data-fault="F1">F1 Overcurrent</button>
+        <button class="bigbtn" data-fault="F2">F2 Overvoltage</button>
+        <button class="bigbtn" data-fault="F3">F3 Undervoltage</button>
+        <button class="bigbtn" data-fault="F4">F4 Overtemperature</button>
+        <button class="bigbtn" data-fault="F85">F85 External fault</button>
+      </div>
+      <p class="note" id="faultInfo">Pilih fault buat lihat penyebab dan urutan ceknya. Clear fault pakai tombol <b>OK</b> di panel — tapi di lapangan, cari penyebabnya dulu sebelum RUN lagi.</p>
+    </div>
+  </section>
+
+  <section class="tabpane" id="pane-kode">
+    <div class="card"><h2>Fungsi Sama, Kode Beda</h2>
+      <div style="overflow-x:auto"><table class="codes">
+        <tr><th>Fungsi</th><th>Siemens V20</th><th>Mitsubishi FR-D700</th><th>Schneider ATV320</th><th>Delta MS300</th><th>ABB ACS355</th></tr>
+        <tr><td>Tegangan motor</td><td><code>P0304</code></td><td><code>Pr.19</code></td><td><code>UnS</code></td><td><code>01-02</code></td><td><code>9905</code></td></tr>
+        <tr><td>Arus motor</td><td><code>P0305</code></td><td><code>Pr.9</code> thermal</td><td><code>nCr</code></td><td><code>05-01</code></td><td><code>9906</code></td></tr>
+        <tr><td>Daya motor</td><td><code>P0307</code></td><td><code>Pr.80</code></td><td><code>nPr</code></td><td><code>05-02</code></td><td><code>9909</code></td></tr>
+        <tr><td>Frekuensi maks</td><td><code>P1082</code></td><td><code>Pr.1</code></td><td><code>HSP</code></td><td><code>01-00</code></td><td><code>2008</code></td></tr>
+        <tr><td>Ramp naik / turun</td><td><code>P1120 / P1121</code></td><td><code>Pr.7 / Pr.8</code></td><td><code>ACC / dEC</code></td><td><code>01-12 / 01-13</code></td><td><code>2202 / 2203</code></td></tr>
+        <tr><td>Sumber start</td><td><code>P0700</code></td><td><code>Pr.79</code></td><td><code>Cd1</code></td><td><code>00-21</code></td><td><code>1001</code></td></tr>
+        <tr><td>Sumber kecepatan</td><td><code>P1000</code></td><td><code>Pr.79</code></td><td><code>Fr1</code></td><td><code>00-20</code></td><td><code>1103</code></td></tr>
+        <tr><td>Local / remote</td><td>Hand / Auto</td><td>PU / EXT</td><td>—</td><td>Keypad / terminal</td><td>LOC / REM</td></tr>
+      </table></div>
+      <p class="note">Konsepnya sama persis, yang beda cuma kode dan nama tombolnya. Kuasai urutannya di satu merek, merek lain tinggal baca manualnya.</p>
+    </div>
+  </section>
+
+  <div class="done-banner" id="doneBanner">Beres bro. Lo udah nyoba panel kayak aslinya: setup macro, edit parameter per digit,
+  Hand mode, RUN, reverse, STOP, dan clear fault. Itu rasa megang inverter beneran.</div>
+  <p class="note">Mode Belajar mengikuti misi commissioning lengkap. Mode Bebas, wiring kontrol, fault, dan kode merek lain ada di tab bawah.</p>
+</main>
+
+<script>
+"use strict";
+var PARAMS=[
+ {id:"P0010",name:"Mode commissioning",unit:"",dec:0,digits:2,def:0},
+ {id:"P0100",name:"Standar motor 50/60 Hz",unit:"",dec:0,digits:1,def:0},
+ {id:"P0304",name:"Tegangan motor",unit:"V",dec:0,digits:3,def:400},
+ {id:"P0305",name:"Arus motor",unit:"A",dec:1,digits:2,def:5.0},
+ {id:"P0307",name:"Daya motor",unit:"kW",dec:1,digits:2,def:1.5},
+ {id:"P0308",name:"cos φ motor",unit:"",dec:2,digits:3,def:0.85},
+ {id:"P0310",name:"Frekuensi motor",unit:"Hz",dec:0,digits:2,def:50},
+ {id:"P0311",name:"Putaran motor",unit:"1/min",dec:0,digits:4,def:1450},
+ {id:"P0700",name:"Sumber start/stop",unit:"",dec:0,digits:1,def:2},
+ {id:"P1000",name:"Sumber kecepatan",unit:"",dec:0,digits:1,def:2},
+ {id:"P1080",name:"Frekuensi minimum",unit:"Hz",dec:0,digits:2,def:0},
+ {id:"P1082",name:"Frekuensi maksimum",unit:"Hz",dec:0,digits:2,def:60},
+ {id:"P1120",name:"Ramp naik",unit:"s",dec:0,digits:2,def:10},
+ {id:"P1121",name:"Ramp turun",unit:"s",dec:0,digits:2,def:10},
+ {id:"P3900",name:"Selesai commissioning",unit:"",dec:0,digits:1,def:0}
+];
+var TARGET={P0010:1,P0100:0,P0304:380,P0305:4.7,P0307:2.2,P0308:0.82,P0310:50,P0311:1440,P0700:1,P1000:1,P1082:50,P1120:5,P1121:5,P3900:3};
+var MACROS=["Cn000","Cn001","Cn002","Cn003","Cn006","Cn011"];
+var MACRO_NAME={Cn000:"Factory default",Cn001:"Panel BOP saja",Cn002:"Terminal + potensiometer",
+ Cn003:"Fixed speeds",Cn006:"Push button eksternal",Cn011:"Modbus RTU"};
+
+var S;
+function resetState(){
+  S={mode:"status",idx:0,macroIdx:0,macro:null,values:{},saved:{},
+     editDigits:[],digitPos:0,handMode:"AUTO",running:false,reverse:false,
+     fOut:0,setpoint:50,angle:0,step:0,finished:false,fault:null,
+     statusView:0,coast:false,jogHold:false,bebas:false,load:"konveyor",di1:false,potHz:25,plcRun:false,plcHz:40,sound:false};
+  PARAMS.forEach(function(p){S.values[p.id]=p.def;});
+}
+resetState();
+
+function savedOk(id){return S.saved[id]&&Math.abs(S.values[id]-TARGET[id])<1e-9;}
+var STEPS=[
+ {txt:'<b>Tahan tombol M</b> buat masuk setup menu, cari <code>Cn001</code> (kontrol dari panel), tekan <b>OK</b>.',plate:null,
+  done:function(){return S.macro==="Cn001";}},
+ {txt:'Tekan <b>M</b> singkat masuk menu parameter. Cari <code>P0010</code>, <b>OK</b>, ubah digitnya jadi <b>1</b>, <b>OK</b> sampai tersimpan.',plate:null,
+  done:function(){return savedOk("P0010");}},
+ {txt:'Cari <code>P0100</code> standar motor. Isinya <b>0</b> = 50 Hz, cek lalu simpan pakai <b>OK</b> per digit.',plate:null,
+  done:function(){return savedOk("P0100");}},
+ {txt:'Cari <code>P0304</code> tegangan motor. Ubah per digit dari 400 jadi <b>380 V</b> sesuai nameplate.',plate:"volt",
+  done:function(){return savedOk("P0304");}},
+ {txt:'Cari <code>P0305</code> arus motor, ubah jadi <b>4,7 A</b>.',plate:"amp",
+  done:function(){return savedOk("P0305");}},
+ {txt:'Cari <code>P0307</code> daya motor, ubah jadi <b>2,2 kW</b>.',plate:"kw",
+  done:function(){return savedOk("P0307");}},
+ {txt:'Cari <code>P0308</code> cos φ, ubah jadi <b>0,82</b>.',plate:"cos",
+  done:function(){return savedOk("P0308");}},
+ {txt:'Cari <code>P0310</code> frekuensi motor. Isinya <b>50 Hz</b>, cek lalu simpan.',plate:null,
+  done:function(){return savedOk("P0310");}},
+ {txt:'Cari <code>P0311</code> putaran motor, ubah jadi <b>1440 rpm</b> sesuai nameplate, bukan 1500.',plate:null,
+  done:function(){return savedOk("P0311");}},
+ {txt:'Cari <code>P0700</code> sumber start/stop, ubah jadi <b>1</b> = dari panel ini.',plate:null,
+  done:function(){return savedOk("P0700");}},
+ {txt:'Cari <code>P1000</code> sumber kecepatan, ubah jadi <b>1</b> = dari panel ini.',plate:null,
+  done:function(){return savedOk("P1000");}},
+ {txt:'Cari <code>P1082</code> frekuensi maksimum, ubah jadi <b>50 Hz</b> biar nggak overspeed.',plate:null,
+  done:function(){return savedOk("P1082");}},
+ {txt:'Cari <code>P1120</code> ramp naik, ubah jadi <b>05 detik</b>.',plate:null,
+  done:function(){return savedOk("P1120");}},
+ {txt:'Cari <code>P1121</code> ramp turun, ubah jadi <b>05 detik</b>.',plate:null,
+  done:function(){return savedOk("P1121");}},
+ {txt:'Cari <code>P3900</code>, ubah jadi <b>3</b> — commissioning selesai.',plate:null,
+  done:function(){return S.finished;}},
+ {txt:'Tekan <b>M + OK bareng</b> buat ganti dari AUTO ke <b>HAND</b> (ikon tangan muncul). Di AUTO tombol RUN panel mati.',plate:null,
+  done:function(){return S.handMode==="HAND";}},
+ {txt:'Tekan <b>RUN</b>. Motor naik pelan-pelan ke 50 Hz ikut ramp.',plate:null,
+  done:function(){return S.fOut>=49.5;}},
+ {txt:'Tekan <b>▲ + ▼ bareng</b> buat reverse. Lihat ikon ⇄ dan arah putaran motor berbalik.',plate:null,
+  done:function(){return S.reverse&&S.fOut<=-49.5;}},
+ {txt:'Tekan <b>STOP</b> sekali. Motor berhenti ikut ramp turun.',plate:null,
+  done:function(){return !S.running&&Math.abs(S.fOut)<=0.05&&S.step>=18;}},
+ {txt:'Terakhir: tekan <b>Simulasi fault</b> di kanan, lihat kode <code>F1</code> di LCD, lalu tekan <b>OK</b> buat clear fault.',plate:null,
+  done:function(){return S.faultCleared===true;}}
+];
+
+var $=function(id){return document.getElementById(id);};
+function curParam(){return PARAMS[S.idx];}
+function fmt(v,dec){return v.toFixed(dec).replace(".",",");}
+function feedback(m,k){var f=$("feedback");f.textContent=m;f.className="feedback "+(k||"info");}
+
+function advanceSteps(){
+  var moved=false;
+  while(!S.bebas&&S.step<STEPS.length&&STEPS[S.step].done()){S.step++;moved=true;}
+  if(moved&&S.step<STEPS.length)feedback("Betul bro, lanjut.","ok");
+  if(S.step>=STEPS.length){
+    $("stepNo").textContent="Selesai";
+    $("missionTxt").innerHTML="Semua misi beres — panel aslinya udah lo pegang.";
+    $("doneBanner").classList.add("show");feedback("Mode Belajar selesai.","ok");
+  }
+}
+
+function digitsOf(p,val){
+  var scaled=Math.round(val*Math.pow(10,p.dec));
+  var s=String(scaled).padStart(p.digits,"0").slice(-p.digits);
+  return s.split("").map(Number);
+}
+function valueOf(p,digits){
+  var n=parseInt(digits.join(""),10);
+  return n/Math.pow(10,p.dec);
+}
+function editDisplay(p){
+  var out="";
+  for(var i=0;i<S.editDigits.length;i++){
+    if(p.dec>0&&i===S.editDigits.length-p.dec)out+=".";
+    out+= i===S.digitPos? '<span class="blink">'+S.editDigits[i]+"</span>" : S.editDigits[i];
+  }
+  return out;
+}
+
+function render(){
+  var lcd=$("lcdMain"),cap=$("lcdCap"),units=$("lcdUnits");
+  $("icoFault").className=S.fault?"on":"";
+  $("icoAlarm").className="";
+  $("icoRun").className=S.running?"on":"";
+  $("icoRev").className=S.reverse?"on":"";
+  var hand=$("icoHand");
+  hand.className="hand"+(S.handMode!=="AUTO"?" on":"");
+  hand.textContent=S.handMode==="JOG"?"✋":"✋";
+  hand.style.opacity=S.handMode==="AUTO"?".18":(S.handMode==="JOG"?"0.55":"1");
+  $("ledFault").className="led fault"+(S.fault?" on":"");
+  $("mMode").textContent=S.handMode;
+
+  if(S.fault){
+    lcd.innerHTML=S.fault;
+    cap.textContent="Fault overcurrent — tekan OK buat clear";
+    units.innerHTML="<span>V</span><span>A</span><span>Hz</span><span>1/min</span><span>kW</span><span>%</span>";
+  }else if(S.mode==="setup"){
+    lcd.innerHTML=MACROS[S.macroIdx];
+    cap.textContent="Setup menu — "+MACRO_NAME[MACROS[S.macroIdx]];
+    units.innerHTML="<span>macro koneksi</span>";
+  }else if(S.mode==="param"){
+    lcd.innerHTML=curParam().id;
+    cap.textContent=curParam().name+" — OK buat buka isinya";
+    units.innerHTML="<span>nomor parameter</span>";
+  }else if(S.mode==="edit"){
+    var p=curParam();
+    lcd.innerHTML=editDisplay(p)+(p.unit?'<span class="unit-u">'+p.unit+"</span>":"");
+    cap.textContent=p.id+" · "+p.name+" — digit kedip yang diubah";
+    units.innerHTML="<span>isi setting</span>";
+  }else{
+    var views=[
+      {v:S.fOut.toFixed(2),u:"Hz"},{v:Math.abs(S.fOut)>0.1?(1.2+3.5*Math.abs(S.fOut)/50).toFixed(1):"0.0",u:"A"},
+      {v:String(Math.round(Math.abs(S.fOut)/50*380)),u:"V"},
+      {v:String(Math.round(S.fOut/50*1440)),u:"1/min"},
+      {v:(Math.abs(S.fOut)/50*2.2).toFixed(2),u:"kW"}];
+    var vw=views[S.statusView%views.length];
+    lcd.innerHTML=vw.v+'<span class="unit-u">'+vw.u+"</span>";
+    cap.textContent=S.running?"Motor jalan — OK ganti tampilan nilai":
+      (S.finished?"Siap RUN — mode "+S.handMode:"Display menu — motor berhenti");
+    units.innerHTML=["V","A","Hz","1/min","kW","%"].map(function(u){
+      return u===vw.u?"<b>"+u+"</b>":"<span>"+u+"</span>";}).join("");
+  }
+  if(S.step<STEPS.length){
+    $("stepNo").textContent="Langkah "+(S.step+1)+" / "+STEPS.length;
+    $("missionTxt").innerHTML=STEPS[S.step].txt;
+  }
+  $("progBar").style.width=(S.step/STEPS.length*100)+"%";
+  var hot=S.step<STEPS.length?STEPS[S.step].plate:null;
+  var doneMap={volt:"P0304",amp:"P0305",kw:"P0307"};
+  document.querySelectorAll(".plate tr[data-k]").forEach(function(tr){
+    var k=tr.getAttribute("data-k");
+    tr.classList.toggle("hot",k===hot);
+    tr.classList.toggle("done",!!(doneMap[k]&&savedOk(doneMap[k])));
+  });
+  hintButtons();
+}
+
+function hintButtons(){
+  ["btnM","btnOK","btnUp","btnDown","btnRun","btnStop","btnFault"].forEach(function(id){$(id).classList.remove("hint");});
+  if(S.bebas||S.step>=STEPS.length)return;
+  var ids=[];
+  if(S.step===0)ids=S.mode==="setup"?(MACROS[S.macroIdx]==="Cn001"?["btnOK"]:["btnUp"]):["btnM"];
+  else if(S.step>=1&&S.step<=14){
+    var t=["P0010","P0100","P0304","P0305","P0307","P0308","P0310","P0311","P0700","P1000","P1082","P1120","P1121","P3900"][S.step-1];
+    if(S.mode==="status"||S.mode==="setup")ids=["btnM"];
+    else if(S.mode==="param")ids=curParam().id===t?["btnOK"]:["btnUp"];
+    else ids=["btnOK","btnUp","btnDown"];
+  }
+  else if(S.step===15)ids=["btnM","btnOK"];
+  else if(S.step===16)ids=["btnRun"];
+  else if(S.step===17)ids=["btnUp","btnDown"];
+  else if(S.step===18)ids=["btnStop"];
+  else if(S.step===19)ids=S.fault?["btnOK"]:["btnFault"];
+  ids.forEach(function(id){$(id).classList.add("hint");});
+}
+
+/* ===== Aksi panel ===== */
+function pressM(long){
+  if(S.fault)return;
+  if(long){
+    if(S.mode!=="setup"){S.mode="setup";feedback("Setup menu. Pilih macro koneksi pakai ▲▼, simpan pakai OK.","info");}
+    else{S.mode="status";feedback("Balik ke display menu.","info");}
+  }else{
+    if(S.mode==="status"){S.mode="param";S.idx=0;feedback("Menu parameter. Yang tampil nomor settingnya.","info");}
+    else if(S.mode==="edit"){S.mode="param";feedback("Edit dibatalkan, isi nggak berubah.","info");}
+    else if(S.mode==="param"){S.mode="status";feedback("Balik ke display menu.","info");}
+    else if(S.mode==="setup"){S.mode="param";S.idx=0;feedback("Menu parameter.","info");}
+  }
+  advanceSteps();render();
+}
+function pressOK(){
+  if(S.fault){
+    S.fault=null;S.faultCleared=true;
+    feedback("Fault F1 ter-clear. Di lapangan cari dulu penyebab overcurrent-nya sebelum RUN lagi.","ok");
+    advanceSteps();render();return;
+  }
+  if(S.mode==="setup"){
+    S.macro=MACROS[S.macroIdx];S.mode="status";
+    feedback("Macro "+S.macro+" tersimpan: "+MACRO_NAME[S.macro]+".","ok");
+  }else if(S.mode==="param"){
+    var p=curParam();S.mode="edit";S.editDigits=digitsOf(p,S.values[p.id]);S.digitPos=0;
+    feedback("Edit "+p.id+" per digit. ▲▼ ubah digit kedip, OK pindah digit.","info");
+  }else if(S.mode==="edit"){
+    if(S.digitPos<S.editDigits.length-1){S.digitPos++;}
+    else{
+      var p2=curParam(),val=valueOf(p2,S.editDigits);
+      S.values[p2.id]=val;S.saved[p2.id]=true;S.mode="param";
+      if(p2.id==="P3900"&&val===3){
+        S.finished=true;S.values.P0010=0;S.mode="status";
+        feedback("Commissioning selesai, inverter siap RUN.","ok");
+      }else if(TARGET[p2.id]!==undefined&&Math.abs(val-TARGET[p2.id])>1e-9){
+        feedback("Tersimpan "+fmt(val,p2.dec)+" "+p2.unit+", tapi belum cocok sama misi bro.","err");
+      }else feedback(p2.id+" tersimpan: "+fmt(val,p2.dec)+" "+p2.unit+".","ok");
+    }
+  }else if(S.mode==="status"){
+    S.statusView++;feedback("Tampilan status diganti. OK lagi buat nilai berikutnya.","info");
+  }
+  advanceSteps();render();
+}
+function pressDir(d){
+  if(S.fault)return;
+  if(S.mode==="setup"){S.macroIdx=(S.macroIdx+d+MACROS.length)%MACROS.length;}
+  else if(S.mode==="param"){S.idx=(S.idx+d+PARAMS.length)%PARAMS.length;}
+  else if(S.mode==="edit"){
+    S.editDigits[S.digitPos]=(S.editDigits[S.digitPos]+d+10)%10;
+  }else if(S.mode==="status"&&S.handMode==="HAND"){
+    S.setpoint=Math.max(0,Math.min(50,S.setpoint+d*5));
+    feedback("Setpoint kecepatan "+S.setpoint+" Hz.","info");
+  }
+  advanceSteps();render();
+}
+function comboHandAuto(){
+  var order=["AUTO","HAND","JOG"];
+  S.handMode=order[(order.indexOf(S.handMode)+1)%3];
+  feedback("Mode panel: "+S.handMode+(S.handMode==="HAND"?" — RUN dari panel aktif.":
+    S.handMode==="JOG"?" — tahan RUN buat jalan pelan 5 Hz.":" — kontrol dari terminal, RUN panel mati."),"info");
+  advanceSteps();render();
+}
+function comboReverse(){
+  S.reverse=!S.reverse;
+  feedback(S.reverse?"Reverse aktif — arah putaran berbalik.":"Reverse mati — arah normal.","info");
+  advanceSteps();render();
+}
+function pressRun(){
+  if(S.fault){feedback("Ada fault "+S.fault+" bro, clear dulu pakai OK.","err");return;}
+  if(!S.finished){feedback("Belum bisa RUN — selesaikan commissioning dulu sampai P3900 = 3.","err");return;}
+  if(S.handMode==="AUTO"){feedback("RUN panel mati di mode AUTO. Tekan M+OK bareng buat ke HAND dulu.","err");return;}
+  S.running=true;S.coast=false;
+  feedback(S.handMode==="JOG"?"JOG — jalan 5 Hz selama RUN ditahan.":"RUN — naik ikut ramp P1120.","ok");
+  advanceSteps();render();
+}
+function releaseRun(){
+  if(S.handMode==="JOG"&&S.running){S.running=false;feedback("RUN dilepas, motor berhenti.","info");render();}
+}
+function pressStop(coast){
+  if(!S.running){feedback("Motor memang lagi berhenti.","info");return;}
+  S.running=false;S.coast=!!coast;
+  feedback(coast?"STOP dua kali — OFF2, motor coast meluncur bebas.":"STOP — OFF1, berhenti ikut ramp P1121.","ok");
+  advanceSteps();render();
+}
+
+/* tombol: tekan singkat vs tahan, combo dua tombol */
+var down={},downAt={},longFired={},stopTimer=null,lastStopAt=0;
+function bindKey(id,onShort,onLong,onRelease){
+  var el=$(id);
+  el.addEventListener("pointerdown",function(e){
+    e.preventDefault();down[id]=true;downAt[id]=Date.now();longFired[id]=false;
+    /* combo */
+    if(down.btnM&&down.btnOK){down.btnM=down.btnOK=false;comboHandAuto();return;}
+    if(down.btnUp&&down.btnDown){down.btnUp=down.btnDown=false;comboReverse();return;}
+    if(id==="btnRun")pressRun();
+    if(onLong){
+      setTimeout(function(){
+        if(down[id]&&!longFired[id]){longFired[id]=true;onLong();}
+      },650);
+    }
+  });
+  function up(){
+    if(!down[id])return;down[id]=false;
+    if(id==="btnRun"){releaseRun();return;}
+    if(!longFired[id]&&onShort)onShort();
+    if(onRelease)onRelease();
+  }
+  el.addEventListener("pointerup",up);
+  el.addEventListener("pointerleave",function(){down[id]=false;if(id==="btnRun")releaseRun();});
+  el.addEventListener("pointercancel",function(){down[id]=false;});
+}
+bindKey("btnM",function(){pressM(false);},function(){pressM(true);});
+bindKey("btnOK",pressOK,null);
+bindKey("btnUp",function(){pressDir(1);},null);
+bindKey("btnDown",function(){pressDir(-1);},null);
+bindKey("btnRun",null,null);
+/* STOP: sekali = ramp, dua kali cepat / tahan = coast */
+(function(){
+  var el=$("btnStop"),t0=0,longT=null;
+  el.addEventListener("pointerdown",function(e){
+    e.preventDefault();t0=Date.now();
+    longT=setTimeout(function(){pressStop(true);},900);
+  });
+  el.addEventListener("pointerup",function(){
+    clearTimeout(longT);
+    if(Date.now()-t0>=900)return;
+    var now=Date.now();
+    if(now-lastStopAt<450){clearTimeout(stopTimer);pressStop(true);lastStopAt=0;}
+    else{lastStopAt=now;stopTimer=setTimeout(function(){pressStop(false);},460);}
+  });
+})();
+$("btnFault").addEventListener("click",function(){
+  if(S.running){S.running=false;}
+  S.fault="F1";S.faultCleared=false;
+  feedback("Fault F1 overcurrent. Motor trip, LED fault nyala.","err");
+  advanceSteps();render();
+});
+$("btnReset").addEventListener("click",function(){
+  resetState();$("doneBanner").classList.remove("show");
+  feedback("Trainer diulang dari awal.","info");render();
+});
+
+/* ===== Simulasi motor ===== */
+var last=performance.now();
+function tick(now){
+  var dt=Math.min(0.05,(now-last)/1000);last=now;
+  var target=0;
+  if(S.fault)target=0;
+  else if(S.running)target=(S.handMode==="JOG"?5:S.setpoint)*(S.reverse?-1:1);
+  else if(S.handMode==="AUTO"&&S.macro==="Cn002"&&S.finished){
+    if(S.plcRun)target=S.plcHz*(S.reverse?-1:1);
+    else if(S.di1)target=S.potHz*(S.reverse?-1:1);
+  }
+  var rampT=target!==0?Math.max(0.5,S.values.P1120):Math.max(0.5,S.values.P1121);
+  var rate=S.coast&&!S.running?14:50/rampT;
+  if(S.fOut<target)S.fOut=Math.min(target,S.fOut+rate*dt);
+  else if(S.fOut>target)S.fOut=Math.max(target,S.fOut-rate*dt);
+  if(Math.abs(S.fOut)<0.02&&target===0)S.fOut=0;
+  var rpm=S.fOut/50*1440;
+  S.angle=(S.angle+rpm/60*360*dt)%360;
+  $("rotor").setAttribute("transform","rotate("+S.angle+" 107 92)");
+  $("mHz").textContent=S.fOut.toFixed(1).replace(".",",");
+  $("mRpm").textContent=Math.round(rpm).toLocaleString("id-ID");
+  var loadF={konveyor:1,pompa:0.85,fan:0.7,berat:1.45}[S.load]||1;
+  var ampNow=Math.abs(S.fOut)>0.1?(1.2+3.5*Math.abs(S.fOut)/50)*loadF:0;
+  $("mAmp").textContent=ampNow.toFixed(1).replace(".",",");
+  if(window.__motorSound)window.__motorSound(Math.abs(rpm),ampNow);
+  var st=$("mStatus");
+  st.textContent=S.fault?"⚠ FAULT "+S.fault:(S.running?"▶ RUN "+S.handMode:"■ STOP");
+  st.style.color=S.fault?"var(--red)":(S.running?"var(--green)":"var(--yellow)");
+  ["tU","tV","tW"].forEach(function(id){$(id).classList.toggle("live",Math.abs(S.fOut)>0.1);});
+  if(S.mode==="status"||S.fault)render();
+  advanceSteps();
+  requestAnimationFrame(tick);
+}
+
+/* ===== Tab, mode bebas, wiring, fault, suara ===== */
+document.querySelectorAll("#tabs button").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll("#tabs button").forEach(function(x){x.classList.toggle("on",x===b);});
+    document.querySelectorAll(".tabpane").forEach(function(x){
+      x.classList.toggle("on",x.id==="pane-"+b.getAttribute("data-tab"));});
+  });
+});
+function bindSwitch(id,fn){
+  var el=$(id);
+  el.addEventListener("click",function(){
+    var on=!el.classList.contains("on");
+    el.classList.toggle("on",on);el.setAttribute("aria-checked",on);fn(on);render();
+  });
+}
+bindSwitch("swBebas",function(on){
+  S.bebas=on;
+  feedback(on?"Mode bebas aktif — misi mati, utak-atik sendiri bro. Matikan buat balik ke misi.":
+    "Balik ke Mode Belajar.","info");
+  if(on){$("stepNo").textContent="Bebas";$("missionTxt").innerHTML="Mode bebas — setting, RUN, wiring, fault, semua terserah lo.";}
+  advanceSteps();
+});
+bindSwitch("swDI1",function(on){
+  S.di1=on;
+  feedback(on?(S.macro==="Cn002"&&S.handMode==="AUTO"?"DI1 ON — motor jalan ikut potensiometer AI1.":
+    "DI1 ON, tapi motor nggak jalan: syaratnya macro Cn002 + mode AUTO. Cek dua itu bro."):"DI1 OFF — perintah start terminal lepas.","info");
+});
+bindSwitch("swPLC",function(on){
+  S.plcRun=on;
+  feedback(on?(S.macro==="Cn002"&&S.handMode==="AUTO"?"Q0.0 ON — PLC yang jalanin motor ikut AQ0.":
+    "Q0.0 ON, tapi motor nggak jalan: syaratnya macro Cn002 + mode AUTO."):"Q0.0 OFF — PLC berhentiin motor.","info");
+});
+$("potRange").addEventListener("input",function(){S.potHz=+this.value;$("potVal").textContent=this.value+" Hz";});
+$("plcRange").addEventListener("input",function(){S.plcHz=+this.value;$("plcVal").textContent=this.value+" Hz";});
+document.querySelectorAll("#loadBtns button").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll("#loadBtns button").forEach(function(x){x.classList.toggle("on",x===b);});
+    S.load=b.getAttribute("data-load");
+    $("loadNote").textContent={
+      konveyor:"Konveyor: arus naik rata ikut kecepatan, torsi konstan.",
+      pompa:"Pompa: arus lebih ringan di kecepatan rendah, naik curam di atas.",
+      fan:"Fan/blower: beban paling ringan, cocok ramp panjang.",
+      berat:"Beban berat: arus tembus nameplate 4,7 A — jalan masuk fault F1 overcurrent."}[S.load];
+  });
+});
+var FAULT_INFO={
+ F1:"<b>F1 Overcurrent.</b> Penyebab: beban mekanik berat/macet, ramp naik terlalu cepat, kabel motor korslet, data motor salah. Cek: putar poros motor manual, ukur isolasi kabel, perpanjang P1120, samakan P0305 dengan nameplate.",
+ F2:"<b>F2 Overvoltage.</b> Penyebab: ramp turun terlalu cepat, beban menggerakkan motor (regeneratif), tegangan supply tinggi. Cek: perpanjang P1121, ukur tegangan L1-L2-L3, pertimbangkan braking resistor.",
+ F3:"<b>F3 Undervoltage.</b> Penyebab: supply drop, MCB/fuse putus satu fasa, terminal kendor. Cek: ukur tegangan tiap fasa di L1/L2/L3, kencangkan terminal.",
+ F4:"<b>F4 Overtemperature inverter.</b> Penyebab: ventilasi tertutup, fan pendingin mati, suhu panel tinggi, beban berlebih terus-menerus. Cek: bersihkan heatsink, cek fan, beri ruang udara 100 mm di atas-bawah unit.",
+ F85:"<b>F85 External fault.</b> Penyebab: input digital yang diset sebagai external fault aktif, misalnya sensor suhu motor atau emergency dari PLC. Cek: telusuri DI mana yang memicu dan kondisi alat di ujungnya."
+};
+document.querySelectorAll("[data-fault]").forEach(function(b){
+  b.addEventListener("click",function(){
+    S.running=false;S.fault=b.getAttribute("data-fault");S.faultCleared=false;
+    $("faultInfo").innerHTML=FAULT_INFO[S.fault]+" Clear pakai tombol <b>OK</b> di panel setelah penyebabnya beres.";
+    feedback("Fault "+S.fault+" — motor trip.","err");render();
+  });
+});
+$("btnFactory").addEventListener("click",function(){
+  var keepBebas=S.bebas;resetState();S.bebas=keepBebas;
+  $("doneBanner").classList.remove("show");
+  feedback("Factory reset beres — semua parameter balik default pabrik, commissioning ulang dari Cn001.","info");
+  render();
+});
+/* suara motor WebAudio */
+var audioCtx=null,osc=null,oscGain=null;
+function ensureAudio(){
+  if(audioCtx)return true;
+  try{
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    osc=audioCtx.createOscillator();osc.type="sawtooth";osc.frequency.value=40;
+    var filt=audioCtx.createBiquadFilter();filt.type="lowpass";filt.frequency.value=420;
+    oscGain=audioCtx.createGain();oscGain.gain.value=0;
+    osc.connect(filt);filt.connect(oscGain);oscGain.connect(audioCtx.destination);osc.start();
+    return true;
+  }catch(e){return false;}
+}
+window.__motorSound=function(rpm,amp){
+  if(!audioCtx||!osc)return;
+  var on=S.sound&&rpm>20;
+  osc.frequency.setTargetAtTime(35+rpm/1440*165,audioCtx.currentTime,0.08);
+  oscGain.gain.setTargetAtTime(on?Math.min(0.09,0.02+rpm/1440*0.06):0,audioCtx.currentTime,0.1);
+};
+bindSwitch("swSound",function(on){
+  S.sound=on;
+  if(on&&ensureAudio()&&audioCtx.resume)audioCtx.resume();
+  feedback(on?"Suara motor nyala — RUN motornya, nadanya naik ikut putaran.":"Suara motor mati.","info");
+});
+$("btnTestSound").addEventListener("click",function(){
+  if(!ensureAudio()){feedback("Browser ini nggak bisa bikin suara bro.","err");return;}
+  if(audioCtx.resume)audioCtx.resume();
+  var was=S.sound;S.sound=true;
+  window.__motorSound(1440,4.7);
+  feedback("Tes suara jalan 1,5 detik — kedengaran nggak bro?","info");
+  setTimeout(function(){S.sound=was;window.__motorSound(Math.abs(S.fOut)/50*1440,0);},1500);
+});
+
+render();requestAnimationFrame(tick);
+</script>
+</body>
+</html>
