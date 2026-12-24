@@ -138,6 +138,14 @@
   .wire-diagram{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.9;color:var(--muted);
     background:#0f1622;border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;overflow-x:auto;white-space:nowrap}
   .wire-diagram b{color:var(--text)} .wire-diagram .live{color:var(--yellow)}
+
+  .term{cursor:pointer}
+  .term:hover{border-color:var(--yellow);color:var(--yellow)}
+  .term.sel{border-color:var(--yellow);color:#1a1005;background:var(--yellow)}
+  .term.on{background:#14532d;border-color:#22c55e;color:#4ade80}
+  .term-info{margin-top:10px;background:#0f1622;border:1.5px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-size:13.5px;line-height:1.55;color:var(--muted)}
+  .term-info b{color:var(--text)}
 </style>
 </head>
 <body>
@@ -217,17 +225,18 @@
         <div class="terms">
           <div class="tlabel">TERMINAL DAYA</div>
           <div class="trow">
-            <span class="term pwr">L1</span><span class="term pwr">L2</span><span class="term pwr">L3</span>
-            <span class="term pe">PE</span><span style="color:#8b98ad;font-weight:800">→</span>
-            <span class="term out" id="tU">U</span><span class="term out" id="tV">V</span><span class="term out" id="tW">W</span>
+            <span data-term="L1" class="term pwr">L1</span><span data-term="L2" class="term pwr">L2</span><span data-term="L3" class="term pwr">L3</span>
+            <span data-term="PE" class="term pe">PE</span><span style="color:#8b98ad;font-weight:800">→</span>
+            <span data-term="U" class="term out" id="tU">U</span><span data-term="V" class="term out" id="tV">V</span><span data-term="W" class="term out" id="tW">W</span>
           </div>
           <div class="tlabel">TERMINAL KONTROL</div>
           <div class="trow">
-            <span class="term ctl">10V</span><span class="term ctl">AI1</span><span class="term ctl">AI2</span><span class="term ctl">0V</span>
-            <span class="term ctl">DI1</span><span class="term ctl">DI2</span><span class="term ctl">DI3</span><span class="term ctl">DI4</span>
-            <span class="term ctl">DIC</span><span class="term ctl">24V</span><span class="term ctl">AO+</span><span class="term ctl">DO1</span>
-            <span class="term ctl">DO2</span><span class="term ctl">P+</span><span class="term ctl">N−</span>
+            <span data-term="10V" class="term ctl">10V</span><span data-term="AI1" class="term ctl">AI1</span><span data-term="AI2" class="term ctl">AI2</span><span data-term="0V" class="term ctl">0V</span>
+            <span data-term="DI1" class="term ctl">DI1</span><span data-term="DI2" class="term ctl">DI2</span><span data-term="DI3" class="term ctl">DI3</span><span data-term="DI4" class="term ctl">DI4</span>
+            <span data-term="DIC" class="term ctl">DIC</span><span data-term="24V" class="term ctl">24V</span><span data-term="AO+" class="term ctl">AO+</span><span data-term="DO1" class="term ctl">DO1</span>
+            <span data-term="DO2" class="term ctl">DO2</span><span data-term="P+" class="term ctl">P+</span><span data-term="N−" class="term ctl">N−</span>
           </div>
+          <div class="term-info" id="termInfo">Terminalnya bisa dipencet bro — klik salah satu buat lihat fungsinya. <b>DI1</b> bisa sekalian jadi saklar start.</div>
         </div>
       </div>
     </div>
@@ -826,6 +835,49 @@ $("btnTestSound").addEventListener("click",function(){
   window.__motorSound(1440,4.7);
   feedback("Tes suara jalan 1,5 detik — kedengaran nggak bro?","info");
   setTimeout(function(){S.sound=was;window.__motorSound(Math.abs(S.fOut)/50*1440,0);},1500);
+});
+
+
+/* terminal bisa dipencet */
+var TERM_INFO={
+ "L1":"<b>L1/L2/L3</b> — input daya 3 fasa dari PLN/MCB. Ini sisi masuk, tegangan 380 V. Jangan pernah ketukar sama U/V/W.",
+ "L2":"<b>L1/L2/L3</b> — input daya 3 fasa dari PLN/MCB. Ini sisi masuk, tegangan 380 V. Jangan pernah ketukar sama U/V/W.",
+ "L3":"<b>L1/L2/L3</b> — input daya 3 fasa dari PLN/MCB. Ini sisi masuk, tegangan 380 V. Jangan pernah ketukar sama U/V/W.",
+ "PE":"<b>PE</b> — ground/earth. Sambung ke grounding panel dan bodi motor. Ini pengaman kalau ada bocor arus ke bodi.",
+ "U":"<b>U/V/W</b> — output ke motor 3 fasa. Frekuensi dan tegangannya diatur inverter. Tukar dua kabel di sini = arah putaran motor berbalik.",
+ "V":"<b>U/V/W</b> — output ke motor 3 fasa. Frekuensi dan tegangannya diatur inverter. Tukar dua kabel di sini = arah putaran motor berbalik.",
+ "W":"<b>U/V/W</b> — output ke motor 3 fasa. Frekuensi dan tegangannya diatur inverter. Tukar dua kabel di sini = arah putaran motor berbalik.",
+ "10V":"<b>10V</b> — supply 10 V buat potensiometer. Urutan potensio: 10V → kaki luar, AI1 → kaki tengah, 0V → kaki luar satunya.",
+ "AI1":"<b>AI1</b> — input analog 0–10 V, biasanya dari potensiometer atau output analog PLC. 0 V = 0 Hz, 10 V = frekuensi maksimum.",
+ "AI2":"<b>AI2</b> — input analog kedua, bisa diset 0–10 V atau 4–20 mA, misalnya dari sensor tekanan buat kontrol PID pompa.",
+ "0V":"<b>0V</b> — referensi/common buat sinyal analog. Pasangannya 10V dan AI1/AI2.",
+ "DI2":"<b>DI2</b> — input digital kedua. Di macro Cn002 biasanya buat reverse, di macro lain bisa fixed speed atau reset fault.",
+ "DI3":"<b>DI3</b> — input digital ketiga, fungsinya tergantung macro/parameter P0703, misalnya fixed speed atau external fault.",
+ "DI4":"<b>DI4</b> — input digital keempat, fungsinya tergantung macro/parameter P0704.",
+ "DIC":"<b>DIC</b> — common input digital. Sambung ke 0V buat PNP (umum di Indonesia), atau ke 24V buat NPN.",
+ "24V":"<b>24V</b> — supply 24 V dari inverter buat saklar/push button DI. Arusnya kecil, jangan buat beban lain.",
+ "AO+":"<b>AO+</b> — output analog 0–20 mA, bisa dikirim ke PLC/meter buat baca frekuensi atau arus motor.",
+ "DO1":"<b>DO1</b> — output digital transistor, biasanya sinyal running ke PLC.",
+ "DO2":"<b>DO2</b> — output relay, biasanya sinyal fault. Kontaknya bisa nyalain lampu alarm atau masuk input PLC.",
+ "P+":"<b>P+/N−</b> — RS485 buat Modbus RTU. Dari sini PLC/HMI bisa start, atur Hz, dan baca fault tanpa kabel kontrol.",
+ "N−":"<b>P+/N−</b> — RS485 buat Modbus RTU. Dari sini PLC/HMI bisa start, atur Hz, dan baca fault tanpa kabel kontrol."
+};
+document.querySelectorAll("[data-term]").forEach(function(el){
+  el.addEventListener("click",function(){
+    var t=el.getAttribute("data-term");
+    document.querySelectorAll("[data-term]").forEach(function(x){x.classList.toggle("sel",x===el);});
+    if(t==="DI1"){
+      S.di1=!S.di1;
+      el.classList.toggle("on",S.di1);
+      var sw=$("swDI1");sw.classList.toggle("on",S.di1);sw.setAttribute("aria-checked",S.di1);
+      $("termInfo").innerHTML="<b>DI1</b> — input digital start/stop. Sekarang <b>"+(S.di1?"ON":"OFF")+"</b>."+
+        (S.di1?(S.macro==="Cn002"&&S.handMode==="AUTO"?" Motor jalan ikut potensiometer AI1.":
+          " Motor belum jalan: syaratnya macro Cn002 + mode AUTO."):" Perintah start terminal lepas.");
+      feedback(S.di1?"DI1 ON dari terminal unit.":"DI1 OFF dari terminal unit.","info");
+      render();return;
+    }
+    $("termInfo").innerHTML=TERM_INFO[t]||t;
+  });
 });
 
 render();requestAnimationFrame(tick);
